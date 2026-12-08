@@ -550,6 +550,11 @@ func (d *Driver) DeleteVolume(ctx context.Context, req *csi.DeleteVolumeRequest)
 				}
 			}
 		}
+		if fsType == util.FileSystemTypeS3Files {
+			// Mount as the driver's web identity role, the same identity that
+			// described the access point above. EFS mounts are left unchanged.
+			mountOptions = append(mountOptions, s3FilesWebIdentityMountOptions(ctx)...)
+		}
 
 		// Create the target directory, This won't fail if it already exists
 		if err := d.mounter.MakeDir(fsRoot); err != nil {
