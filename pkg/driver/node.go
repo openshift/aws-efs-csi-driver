@@ -306,6 +306,12 @@ func (d *Driver) NodePublishVolume(ctx context.Context, req *csi.NodePublishVolu
 		}
 	}
 	if fsType == util.FileSystemTypeS3Files {
+		// Use the driver's web identity role for the S3 Files mount, unless the
+		// user selected credentials in mountOptions. Added after the loop above,
+		// so the role ARN is not lowercased.
+		if !hasCredentialsMountOption(mountOptions) {
+			mountOptions = append(mountOptions, s3FilesWebIdentityMountOptions(ctx)...)
+		}
 		memoryLimitInBytes := getCsiNodeEfsPluginContainerMemoryLimitInBytes()
 		if memoryLimitInBytes < minMemoryInBytesToEnableS3ReadCache {
 			klog.Infof("CSI node memory limit %d bytes is below minimum %d bytes required to enable S3 read cache. Adding nos3readcache into mount option.", memoryLimitInBytes, minMemoryInBytesToEnableS3ReadCache)
